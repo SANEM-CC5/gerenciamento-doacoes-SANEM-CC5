@@ -46,6 +46,7 @@ public class DonationSpecification {
     public static Specification<Donation> hasItemName(String itemName) {
         return (root, query, cb) -> {
             if (itemName == null || itemName.trim().isEmpty()) return null;
+            query.distinct(true);
             // Faz o Join de Donation para ItemDonated, e depois de ItemDonated para Item
             var itemDonated = root.join("items", JoinType.INNER);
             var item = itemDonated.join("item", JoinType.INNER);

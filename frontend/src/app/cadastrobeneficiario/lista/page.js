@@ -6,13 +6,14 @@ import styles from "./lista.module.css";
 import { useRouter } from "next/navigation";
 import apiService from "../../../services/api";
 import { mapBeneficiaryFromBackend, mapBeneficiaryToBackend } from "../../../services/dataMapper";
-import { useApiList } from "../../../hooks/useApi";
+import { usePaginatedApiList } from "../../../hooks/useApi";
 import { FaPlus, FaCheck, FaTimes, FaEdit, FaTrash, FaChevronDown, FaBan, FaUndo, FaFilter } from "react-icons/fa";
 import authService from "../../../services/authService";
 import { useNotification } from "../../../components/notifications/NotificationProvider";
 import ConfirmationModal from "../../../components/confirmation/ConfirmationModal";
 import { validateCPF, validatePhone } from "../../../utils/validators";
 import { maskCPF, maskPhone, unmask } from "../../../utils/masks";
+import PaginationControls from "../../../components/PaginationControls";
 
 export default function ListaBeneficiarios() {
   const router = useRouter();
@@ -55,7 +56,13 @@ export default function ListaBeneficiarios() {
     loading,
     error,
     loadData: loadDataRaw,
-  } = useApiList((apiFilters) => apiService.getBeneficiaries(apiFilters));
+    page,
+    pageSize,
+    totalPages,
+    totalElements,
+    goToPage,
+    changePageSize,
+  } = usePaginatedApiList((apiFilters, pagination) => apiService.getBeneficiaries(apiFilters, pagination));
 
   const beneficiarios = Array.isArray(beneficiariosRaw)
     ? beneficiariosRaw.map(mapBeneficiaryFromBackend)
@@ -117,7 +124,7 @@ export default function ListaBeneficiarios() {
     if (debouncedFilters.phone) activeFilters.phone = unmask(debouncedFilters.phone);
     if (debouncedFilters.status) activeFilters.beneficiaryStatus = debouncedFilters.status;
 
-    loadDataRaw(activeFilters).catch(err => {
+    loadDataRaw(activeFilters, 0).catch(err => {
       console.error("Erro ao carregar beneficiários filtrados:", err);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -576,6 +583,19 @@ export default function ListaBeneficiarios() {
               </tbody>
             </table>
           </div>
+          <PaginationControls
+            page={page}
+            pageSize={pageSize}
+            totalPages={totalPages}
+            totalElements={totalElements}
+            onPageChange={(nextPage) =>
+              goToPage(nextPage).catch((err) => console.error("Erro ao mudar página de beneficiários:", err))
+            }
+            onPageSizeChange={(nextPageSize) =>
+              changePageSize(nextPageSize).catch((err) => console.error("Erro ao alterar itens por página:", err))
+            }
+            disabled={loading}
+          />
         </div>
       </div>
 

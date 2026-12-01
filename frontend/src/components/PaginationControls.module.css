@@ -1,0 +1,71 @@
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 0;
+  color: #475569;
+  font-size: 0.9rem;
+}
+
+.controls,
+.pageButtons,
+.pageSize {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pageSize {
+  white-space: nowrap;
+}
+
+.pageSize select,
+.pageButtons button {
+  min-height: 34px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #334155;
+  padding: 0 10px;
+}
+
+.pageButtons button {
+  cursor: pointer;
+}
+
+.pageButtons button[aria-current="page"] {
+  border-color: var(--color-primary, #16a34a);
+  background: var(--color-primary, #16a34a);
+  color: #fff;
+}
+
+.pageButtons button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.pageButtons button[aria-current="page"]:disabled {
+  opacity: 1;
+}
+
+@media (max-width: 640px) {
+  .pagination,
+  .controls {
+    align-items: flex-start;
+  }
+
+  .pagination {
+    flex-direction: column;
+  }
+
+  .controls {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .pageButtons {
+    flex-wrap: wrap;
+  }
+}

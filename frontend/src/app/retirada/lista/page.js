@@ -10,6 +10,7 @@ import { FaPlus, FaTrash, FaMinus, FaChevronDown, FaTimes, FaFilter } from "reac
 import ConfirmationModal from "../../../components/confirmation/ConfirmationModal";
 import { mapBeneficiaryFromBackend, mapItemFromBackend } from "../../../services/dataMapper";
 import authService from "../../../services/authService";
+import PaginationControls from "../../../components/PaginationControls";
 
 export default function ListaRetiradasPage() {
   const router = useRouter();
@@ -17,6 +18,7 @@ export default function ListaRetiradasPage() {
 
   const [withdrawals, setWithdrawals] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [pagination, setPagination] = useState({ page: 0, pageSize: 10, totalPages: 0, totalElements: 0 });
   const [confirmModal, setConfirmModal] = useState({ isOpen: false, action: null, message: "", title: "" });
 
   // Modais e estados de Adição
@@ -102,7 +104,7 @@ export default function ListaRetiradasPage() {
 
   // Carrega os dados reais sempre que o objeto de filtros oficiais mudar
   useEffect(() => {
-    loadWithdrawals(filters);
+    loadWithdrawals(filters, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters.startDate, filters.endDate, filters.beneficiaryName, filters.attendantName, filters.itemName]);
 
@@ -130,11 +132,12 @@ export default function ListaRetiradasPage() {
     setInputValues({ beneficiaryName: "", attendantName: "", itemName: "" });
   };
 
-  const loadWithdrawals = async (activeFilters = {}) => {
+  const loadWithdrawals = async (activeFilters = {}, requestedPage = pagination.page, requestedPageSize = pagination.pageSize) => {
     if (activeFilters.startDate && activeFilters.endDate) {
       if (new Date(activeFilters.startDate) > new Date(activeFilters.endDate)) {
         showNotification("A data inicial não pode ser maior que a data final.", "warning");
         setWithdrawals([]);
+        setPagination((current) => ({ ...current, page: 0, totalPages: 0, totalElements: 0 }));
         return;
       }
     }
@@ -145,8 +148,39 @@ export default function ListaRetiradasPage() {
         Object.entries(activeFilters).filter(([_, v]) => v !== "")
       );
 
-      const data = await apiService.getWithdrawals(cleanFilters);
-      const withdrawalsArray = Array.isArray(data) ? data : [];
+      let response = await apiService.getWithdrawals(cleanFilters, {
+        page: requestedPage,
+        size: requestedPageSize,
+      });
+
+      if (
+        !response ||
+        !Array.isArray(response.content) ||
+        !Number.isInteger(response.totalPages) ||
+        !Number.isInteger(response.totalElements)
+      ) {
+        throw new Error("A API retornou uma resposta de paginação inválida.");
+      }
+
+      const lastPage = Math.max(0, response.totalPages - 1);
+      const currentPage = Math.min(requestedPage, lastPage);
+      if (currentPage !== requestedPage) {
+        response = await apiService.getWithdrawals(cleanFilters, {
+          page: currentPage,
+          size: requestedPageSize,
+        });
+      }
+
+      if (
+        !response ||
+        !Array.isArray(response.content) ||
+        !Number.isInteger(response.totalPages) ||
+        !Number.isInteger(response.totalElements)
+      ) {
+        throw new Error("A API retornou uma resposta de paginação inválida.");
+      }
+
+      const withdrawalsArray = response.content;
 
       const sortedWithdrawals = withdrawalsArray.sort((a, b) => {
         const dateA = a.withdrawalDate ? new Date(a.withdrawalDate).getTime() : 0;
@@ -155,10 +189,17 @@ export default function ListaRetiradasPage() {
       });
 
       setWithdrawals(sortedWithdrawals);
+      setPagination({
+        page: currentPage,
+        pageSize: requestedPageSize,
+        totalPages: response.totalPages,
+        totalElements: response.totalElements,
+      });
     } catch (err) {
       console.error("Erro ao carregar retiradas:", err);
       showNotification(err.message || "Erro ao carregar retiradas", "error");
       setWithdrawals([]);
+      setPagination((current) => ({ ...current, totalPages: 0, totalElements: 0 }));
     } finally {
       setLoading(false);
     }
@@ -683,6 +724,19 @@ export default function ListaRetiradasPage() {
               </tbody>
             </table>
           </div>
+          <PaginationControls
+            page={pagination.page}
+            pageSize={pagination.pageSize}
+            totalPages={pagination.totalPages}
+            totalElements={pagination.totalElements}
+            onPageChange={(nextPage) =>
+              loadWithdrawals(filters, nextPage).catch((err) => console.error("Erro ao mudar página de retiradas:", err))
+            }
+            onPageSizeChange={(nextPageSize) =>
+              loadWithdrawals(filters, 0, nextPageSize).catch((err) => console.error("Erro ao alterar itens por página:", err))
+            }
+            disabled={loading}
+          />
         </div>
       </div>
 

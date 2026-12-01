@@ -14,6 +14,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -31,7 +33,9 @@ public class WithdrawalController {
     private final AppUserService appUserService;
 
     @GetMapping
-    public ResponseEntity<Page<WithdrawalDTO>> listPaged(Pageable pageable, WithdrawalFilterDTO withdrawalFilterDTO) {
+    public ResponseEntity<Page<WithdrawalDTO>> listPaged(
+            @PageableDefault(size = 10, sort = "withdrawalDate", direction = Sort.Direction.DESC) Pageable pageable,
+            WithdrawalFilterDTO withdrawalFilterDTO) {
         Page<Withdrawal> withdrawalPage = withdrawalService.list(pageable, withdrawalFilterDTO);
         Page<WithdrawalDTO> withdrawalDTOPage = withdrawalService.generateWithdrawalDTOPage(withdrawalPage);
 

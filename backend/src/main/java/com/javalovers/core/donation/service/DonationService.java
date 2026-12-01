@@ -17,6 +17,8 @@ import com.javalovers.core.item.service.ItemService;
 import com.javalovers.core.itemdonated.domain.entity.ItemDonated;
 import com.javalovers.core.itemdonated.repository.ItemDonatedRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.data.jpa.domain.Specification; 
 import org.springframework.transaction.annotation.Transactional;
@@ -121,15 +123,9 @@ public class DonationService {
             String attendantName, 
             String itemName
     ) {
-        if (startDate != null && endDate != null && startDate.after(endDate)) {
-            throw new IllegalArgumentException("A data inicial não pode ser posterior à data final.");
-        }
-
-        Specification<Donation> spec = Specification.where(DonationSpecification.isNotDeleted())
-                .and(DonationSpecification.betweenDates(startDate, endDate))
-                .and(DonationSpecification.hasDonorName(donorName))
-                .and(DonationSpecification.hasAttendantName(attendantName))
-                .and(DonationSpecification.hasItemName(itemName));
+        Specification<Donation> spec = buildFilterSpecification(
+                startDate, endDate, donorName, attendantName, itemName
+        );
 
         List<Donation> donations = donationRepository.findAll(spec);
         
@@ -137,6 +133,39 @@ public class DonationService {
                 .distinct()
                 .map(donationDTOMapper::convert)
                 .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public Page<DonationDTO> findAllFiltered(
+            Pageable pageable,
+            Date startDate,
+            Date endDate,
+            String donorName,
+            String attendantName,
+            String itemName
+    ) {
+        Specification<Donation> spec = buildFilterSpecification(
+                startDate, endDate, donorName, attendantName, itemName
+        );
+        return donationRepository.findAll(spec, pageable).map(donationDTOMapper::convert);
+    }
+
+    private Specification<Donation> buildFilterSpecification(
+            Date startDate,
+            Date endDate,
+            String donorName,
+            String attendantName,
+            String itemName
+    ) {
+        if (startDate != null && endDate != null && startDate.after(endDate)) {
+            throw new IllegalArgumentException("A data inicial não pode ser posterior à data final.");
+        }
+
+        return Specification.where(DonationSpecification.isNotDeleted())
+                .and(DonationSpecification.betweenDates(startDate, endDate))
+                .and(DonationSpecification.hasDonorName(donorName))
+                .and(DonationSpecification.hasAttendantName(attendantName))
+                .and(DonationSpecification.hasItemName(itemName));
     }
 
     public Donation getOrThrowException(Long id) {

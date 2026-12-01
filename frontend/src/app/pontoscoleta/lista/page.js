@@ -6,10 +6,11 @@ import Navigation from "../../components/navegation/navegation";
 import styles from "./lista.module.css";
 import { useRouter } from "next/navigation";
 import apiService from "../../../services/api";
-import { useApiList } from "../../../hooks/useApi";
+import { usePaginatedApiList } from "../../../hooks/useApi";
 import { FaPlus, FaEdit, FaTrash } from "react-icons/fa";
 import { useNotification } from "../../../components/notifications/NotificationProvider";
 import ConfirmationModal from "../../../components/confirmation/ConfirmationModal";
+import PaginationControls from "../../../components/PaginationControls";
 
 const CollectionPointsMap = dynamic(
   () => import("../../components/map/CollectionPointsMap"),
@@ -24,6 +25,14 @@ const TYPE_LABELS = {
   ASSISTANCE_ENTITY_HQ: "Sede de entidade assistencial",
 };
 
+const buildActiveFilters = (filters) => {
+  const activeFilters = {};
+  if (filters.name) activeFilters.name = filters.name;
+  if (filters.type) activeFilters.type = filters.type;
+  if (filters.neighborhood) activeFilters.neighborhood = filters.neighborhood;
+  return activeFilters;
+};
+
 export default function ListaPontosColeta() {
   const router = useRouter();
   const { showNotification } = useNotification();
@@ -32,15 +41,30 @@ export default function ListaPontosColeta() {
 
   const [filters, setFilters] = useState({ name: "", type: "", neighborhood: "" });
   const [debouncedFilters, setDebouncedFilters] = useState({ name: "", type: "", neighborhood: "" });
+  const [mapPoints, setMapPoints] = useState([]);
 
   const {
     data: pointsRaw,
     loading,
     error,
     loadData,
-  } = useApiList((apiFilters) => apiService.getCollectionPoints(apiFilters));
+    page,
+    pageSize,
+    totalPages,
+    totalElements,
+    goToPage,
+    changePageSize,
+  } = usePaginatedApiList((apiFilters, pagination) => apiService.getCollectionPoints(apiFilters, pagination));
 
   const points = Array.isArray(pointsRaw) ? pointsRaw : [];
+
+  const refreshMapPoints = async (activeFilters) => {
+    const allPoints = await apiService.getCollectionPoints(activeFilters);
+    if (!Array.isArray(allPoints)) {
+      throw new Error("A API retornou uma lista inválida de pontos de coleta.");
+    }
+    setMapPoints(allPoints);
+  };
 
   useEffect(() => {
     const handler = setTimeout(() => setDebouncedFilters(filters), 500);
@@ -48,13 +72,13 @@ export default function ListaPontosColeta() {
   }, [filters]);
 
   useEffect(() => {
-    const activeFilters = {};
-    if (debouncedFilters.name) activeFilters.name = debouncedFilters.name;
-    if (debouncedFilters.type) activeFilters.type = debouncedFilters.type;
-    if (debouncedFilters.neighborhood) activeFilters.neighborhood = debouncedFilters.neighborhood;
+    const activeFilters = buildActiveFilters(debouncedFilters);
 
-    loadData(activeFilters).catch((err) => {
+    loadData(activeFilters, 0).catch((err) => {
       console.error("Erro ao carregar pontos de coleta:", err);
+    });
+    refreshMapPoints(activeFilters).catch((err) => {
+      console.error("Erro ao atualizar o mapa de pontos de coleta:", err);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedFilters]);
@@ -80,6 +104,7 @@ export default function ListaPontosColeta() {
         try {
           await apiService.deleteCollectionPoint(id);
           await loadData();
+          await refreshMapPoints(buildActiveFilters(debouncedFilters));
           showNotification("Ponto de coleta excluído com sucesso!", "success");
         } catch (err) {
           showNotification(err.message || "Erro ao excluir ponto de coleta", "error");
@@ -126,7 +151,7 @@ export default function ListaPontosColeta() {
           <div className={styles.decoracao}></div>
 
           <div className={styles.mapWrapper}>
-            <CollectionPointsMap points={points} />
+            <CollectionPointsMap points={mapPoints} />
           </div>
 
           <div className={styles.filtersContainer}>
@@ -198,6 +223,19 @@ export default function ListaPontosColeta() {
               </tbody>
             </table>
           </div>
+          <PaginationControls
+            page={page}
+            pageSize={pageSize}
+            totalPages={totalPages}
+            totalElements={totalElements}
+            onPageChange={(nextPage) =>
+              goToPage(nextPage).catch((err) => console.error("Erro ao mudar página de pontos de coleta:", err))
+            }
+            onPageSizeChange={(nextPageSize) =>
+              changePageSize(nextPageSize).catch((err) => console.error("Erro ao alterar itens por página:", err))
+            }
+            disabled={loading}
+          />
         </div>
       </div>
 

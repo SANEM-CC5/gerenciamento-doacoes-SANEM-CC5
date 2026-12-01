@@ -10,6 +10,7 @@ import { useNotification } from '../../components/notifications/NotificationProv
 import { mapUserFromBackend, mapUserToBackend } from '../../services/dataMapper';
 import { FaPlus, FaTrash, FaEdit, FaEye, FaEyeSlash, FaFilter } from 'react-icons/fa';
 import ConfirmationModal from '../../components/confirmation/ConfirmationModal';
+import PaginationControls from '../../components/PaginationControls';
 
 export default function UsuariosPage() {
   const router = useRouter();
@@ -44,6 +45,8 @@ export default function UsuariosPage() {
   const [showEditPassword, setShowEditPassword] = useState(false);
   const [userFilters, setUserFilters] = useState({ searchTerm: '', profile: '', status: '' });
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
 
   useEffect(() => {
     const initialize = async () => {
@@ -128,6 +131,16 @@ export default function UsuariosPage() {
     const matchesStatus = !userFilters.status || user.status === userFilters.status;
     return matchesSearch && matchesProfile && matchesStatus;
   });
+  const totalPages = Math.ceil(filteredUsers.length / pageSize);
+  const paginatedUsers = filteredUsers.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
+
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [userFilters]);
+
+  useEffect(() => {
+    setCurrentPage((page) => Math.min(page, Math.max(0, totalPages - 1)));
+  }, [totalPages]);
 
   const loadProfiles = async () => {
     try {
@@ -432,6 +445,7 @@ export default function UsuariosPage() {
             )}
           </div>
           {isAdmin && (
+          <>
           <div className={styles.tableWrapper}>
             <table className={styles.beneficiariosTable}>
               <thead>
@@ -453,7 +467,7 @@ export default function UsuariosPage() {
                     <td colSpan={5} className={styles.noDataMessage}>Nenhum usuário cadastrado ainda.</td>
                   </tr>
                 ) : (
-                  filteredUsers.map((user) => (
+                  paginatedUsers.map((user) => (
                     <tr key={user.id}>
                       <td>{user.nomeCompleto}</td>
                       <td>{user.email}</td>
@@ -483,6 +497,19 @@ export default function UsuariosPage() {
               </tbody>
             </table>
           </div>
+          <PaginationControls
+            page={currentPage}
+            pageSize={pageSize}
+            totalPages={totalPages}
+            totalElements={filteredUsers.length}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={(nextPageSize) => {
+              setPageSize(nextPageSize);
+              setCurrentPage(0);
+            }}
+            disabled={loading}
+          />
+          </>
           )}
         </div>
       </div>

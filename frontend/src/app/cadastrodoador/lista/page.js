@@ -6,12 +6,13 @@ import styles from "./lista.module.css";
 import { useRouter } from "next/navigation";
 import apiService from "../../../services/api";
 import { mapDonorFromBackend, mapDonorToBackend } from "../../../services/dataMapper";
-import { useApiList } from "../../../hooks/useApi";
+import { usePaginatedApiList } from "../../../hooks/useApi";
 import { FaPlus, FaEdit, FaTrash, FaFilter } from "react-icons/fa";
 import { useNotification } from "../../../components/notifications/NotificationProvider";
 import ConfirmationModal from "../../../components/confirmation/ConfirmationModal";
 import { validateCPForCNPJ, validateEmail, validatePhone } from "../../../utils/validators";
 import { maskCPForCNPJ, maskPhone, unmask } from "../../../utils/masks";
+import PaginationControls from "../../../components/PaginationControls";
 
 export default function ListaDoadores() {
   const router = useRouter();
@@ -40,7 +41,13 @@ export default function ListaDoadores() {
     loading,
     error,
     loadData: loadDataRaw,
-  } = useApiList((apiFilters) => apiService.getDonors(apiFilters));
+    page,
+    pageSize,
+    totalPages,
+    totalElements,
+    goToPage,
+    changePageSize,
+  } = usePaginatedApiList((apiFilters, pagination) => apiService.getDonors(apiFilters, pagination));
 
   const doadores = Array.isArray(doadoresRaw) ? doadoresRaw.map(mapDonorFromBackend) : [];
 
@@ -62,7 +69,7 @@ export default function ListaDoadores() {
     if (debouncedFilters.cpfCnpj) activeFilters.cpfCnpj = unmask(debouncedFilters.cpfCnpj);
     if (debouncedFilters.contact) activeFilters.contact = unmask(debouncedFilters.contact);
 
-    loadDataRaw(activeFilters).catch(err => {
+    loadDataRaw(activeFilters, 0).catch(err => {
       console.error("Erro ao carregar doadores filtrados:", err);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -379,6 +386,19 @@ export default function ListaDoadores() {
               </tbody>
             </table>
           </div>
+          <PaginationControls
+            page={page}
+            pageSize={pageSize}
+            totalPages={totalPages}
+            totalElements={totalElements}
+            onPageChange={(nextPage) =>
+              goToPage(nextPage).catch((err) => console.error("Erro ao mudar página de doadores:", err))
+            }
+            onPageSizeChange={(nextPageSize) =>
+              changePageSize(nextPageSize).catch((err) => console.error("Erro ao alterar itens por página:", err))
+            }
+            disabled={loading}
+          />
         </div>
       </div>
 

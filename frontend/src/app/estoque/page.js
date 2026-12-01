@@ -6,10 +6,11 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import apiService from '../../services/api';
 import { mapItemFromBackend, mapItemToBackend } from '../../services/dataMapper';
-import { useApiList } from '../../hooks/useApi';
+import { usePaginatedApiList } from '../../hooks/useApi';
 import { FaPlus, FaPrint, FaTag, FaEdit, FaTrash, FaExclamationTriangle, FaFilter } from 'react-icons/fa';
 import { useNotification } from '../../components/notifications/NotificationProvider';
 import ConfirmationModal from '../../components/confirmation/ConfirmationModal';
+import PaginationControls from '../../components/PaginationControls';
 
 export default function EstoquePage() {
   const { showNotification } = useNotification();
@@ -31,10 +32,13 @@ export default function EstoquePage() {
     loading,
     error,
     loadData: loadDataRaw,
-    addItem,
-    updateItem,
-    removeItem
-  } = useApiList((filters) => apiService.getItems(filters));
+    page,
+    pageSize,
+    totalPages,
+    totalElements,
+    goToPage,
+    changePageSize,
+  } = usePaginatedApiList((filters, pagination) => apiService.getItems(filters, pagination));
 
   const mockEstoque = Array.isArray(itemsRaw) 
     ? itemsRaw.map(mapItemFromBackend)
@@ -73,8 +77,8 @@ export default function EstoquePage() {
     return activeFilters;
   }
 
-  async function reloadItems() {
-    await loadDataRaw(buildActiveFilters());
+  async function reloadItems(resetPage = false) {
+    await loadDataRaw(buildActiveFilters(), resetPage ? 0 : undefined);
     refreshLowStockCount();
   }
 
@@ -87,7 +91,7 @@ export default function EstoquePage() {
   }, [filters.searchTerm]);
 
   useEffect(() => {
-    reloadItems().catch(err => {
+    reloadItems(true).catch(err => {
       console.error("Erro ao carregar itens filtrados:", err);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -403,15 +407,15 @@ export default function EstoquePage() {
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className={styles.loadingMessage}>Carregando...</td>
+                    <td colSpan={7} className={styles.loadingMessage}>Carregando...</td>
                   </tr>
                 ) : error ? (
                   <tr>
-                    <td colSpan={6} className={styles.errorMessage}>{error}</td>
+                    <td colSpan={7} className={styles.errorMessage}>{error}</td>
                   </tr>
                 ) : mockEstoque.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className={styles.noDataMessage}>{filters.lowStock ? 'Nenhum item com estoque baixo.' : 'Nenhum produto cadastrado ainda.'}</td>
+                    <td colSpan={7} className={styles.noDataMessage}>{filters.lowStock ? 'Nenhum item com estoque baixo.' : 'Nenhum produto cadastrado ainda.'}</td>
                   </tr>
                 ) : (
                   mockEstoque.map(item => (
@@ -474,6 +478,19 @@ export default function EstoquePage() {
               </tbody>
             </table>
           </div>
+          <PaginationControls
+            page={page}
+            pageSize={pageSize}
+            totalPages={totalPages}
+            totalElements={totalElements}
+            onPageChange={(nextPage) =>
+              goToPage(nextPage).catch((err) => console.error("Erro ao mudar página do estoque:", err))
+            }
+            onPageSizeChange={(nextPageSize) =>
+              changePageSize(nextPageSize).catch((err) => console.error("Erro ao alterar itens por página:", err))
+            }
+            disabled={loading}
+          />
         </div>
       </div>
 

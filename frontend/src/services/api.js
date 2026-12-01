@@ -70,9 +70,10 @@ class ApiService {
     }
 
     // Métodos para Doadores
-    async getDonors(filters = {}) {
-        const queryParams = new URLSearchParams(filters).toString()
-        const endpoint = `/donor/all${queryParams ? `?${queryParams}` : ""}`
+    async getDonors(filters = {}, pagination) {
+        const queryParams = new URLSearchParams({ ...filters, ...(pagination || {}) }).toString()
+        const baseEndpoint = pagination ? "/donor" : "/donor/all"
+        const endpoint = `${baseEndpoint}${queryParams ? `?${queryParams}` : ""}`
         return this.request(endpoint)
     }
 
@@ -101,9 +102,10 @@ class ApiService {
     }
 
     // Métodos para Itens (Estoque)
-    async getItems(filters = {}) {
-        const queryParams = new URLSearchParams(filters).toString()
-        const endpoint = `/item/all${queryParams ? `?${queryParams}` : ""}`
+    async getItems(filters = {}, pagination) {
+        const queryParams = new URLSearchParams({ ...filters, ...(pagination || {}) }).toString()
+        const baseEndpoint = pagination ? "/item" : "/item/all"
+        const endpoint = `${baseEndpoint}${queryParams ? `?${queryParams}` : ""}`
         return this.request(endpoint)
     }
 
@@ -136,9 +138,10 @@ class ApiService {
     }
 
     // Métodos para Doações
-    async getDonations(filters = {}) {
-        const queryParams = new URLSearchParams(filters).toString()
-        const endpoint = `/donation/${queryParams ? `?${queryParams}` : ""}`
+    async getDonations(filters = {}, pagination) {
+        const queryParams = new URLSearchParams({ ...filters, ...(pagination || {}) }).toString()
+        const baseEndpoint = pagination ? "/donation/page" : "/donation"
+        const endpoint = `${baseEndpoint}${queryParams ? `?${queryParams}` : ""}`
         return this.request(endpoint)
     }
 
@@ -323,9 +326,10 @@ class ApiService {
     }
 
     // Métodos para Beneficiários
-    async getBeneficiaries(filters = {}) {
-        const queryParams = new URLSearchParams(filters).toString()
-        const endpoint = `/beneficiary/all${queryParams ? `?${queryParams}` : ""}`
+    async getBeneficiaries(filters = {}, pagination) {
+        const queryParams = new URLSearchParams({ ...filters, ...(pagination || {}) }).toString()
+        const baseEndpoint = pagination ? "/beneficiary" : "/beneficiary/all"
+        const endpoint = `${baseEndpoint}${queryParams ? `?${queryParams}` : ""}`
         return this.request(endpoint)
     }
 
@@ -381,9 +385,10 @@ class ApiService {
     }
 
     // Métodos para Pontos de Coleta
-    async getCollectionPoints(filters = {}) {
-        const queryParams = new URLSearchParams(filters).toString()
-        const endpoint = `/collection-point/all${queryParams ? `?${queryParams}` : ""}`
+    async getCollectionPoints(filters = {}, pagination) {
+        const queryParams = new URLSearchParams({ ...filters, ...(pagination || {}) }).toString()
+        const baseEndpoint = pagination ? "/collection-point" : "/collection-point/all"
+        const endpoint = `${baseEndpoint}${queryParams ? `?${queryParams}` : ""}`
         return this.request(endpoint)
     }
 
@@ -468,9 +473,10 @@ class ApiService {
         return this.request(`/beneficiary/${beneficiaryId}/withdrawals`)
     }
 
-    async getWithdrawals(filters = {}) {
-        const queryParams = new URLSearchParams(filters).toString()
-        const endpoint = `/withdrawal/all${queryParams ? `?${queryParams}` : ""}`
+    async getWithdrawals(filters = {}, pagination) {
+        const queryParams = new URLSearchParams({ ...filters, ...(pagination || {}) }).toString()
+        const baseEndpoint = pagination ? "/withdrawal" : "/withdrawal/all"
+        const endpoint = `${baseEndpoint}${queryParams ? `?${queryParams}` : ""}`
         return this.request(endpoint)
     }
 

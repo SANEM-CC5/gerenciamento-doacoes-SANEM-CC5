@@ -9,6 +9,10 @@ import com.javalovers.core.appuser.domain.entity.AppUser;
 import com.javalovers.core.appuser.service.AppUserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -53,6 +57,22 @@ public class DonationController {
     ) {
         List<DonationDTO> donations = donationService.findAllFiltered(
                 startDate, endDate, donorName, attendantName, itemName
+        );
+
+        return ResponseEntity.ok(donations);
+    }
+
+    @GetMapping("/page")
+    public ResponseEntity<Page<DonationDTO>> findAllPaged(
+            @PageableDefault(size = 10, sort = "donationDate", direction = Sort.Direction.DESC) Pageable pageable,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") Date startDate,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") Date endDate,
+            @RequestParam(required = false) String donorName,
+            @RequestParam(required = false) String attendantName,
+            @RequestParam(required = false) String itemName
+    ) {
+        Page<DonationDTO> donations = donationService.findAllFiltered(
+                pageable, startDate, endDate, donorName, attendantName, itemName
         );
 
         return ResponseEntity.ok(donations);
