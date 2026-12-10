@@ -88,9 +88,10 @@ export default function ListaRetiradasPage() {
   useEffect(() => {
     const fetchFilterOptions = async () => {
       try {
+        const canListUsers = normalizeRole(authService.getUser()?.role) === "ADMINISTRATOR";
         const [bData, uData, iData] = await Promise.all([
           apiService.getBeneficiaries(),
-          apiService.getUsers(),
+          canListUsers ? apiService.getUsers().catch(() => []) : Promise.resolve([]),
           apiService.getItems()
         ]);
         setFilterOptions({

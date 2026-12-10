@@ -50,6 +50,7 @@ export default function UsuariosPage() {
   const [changePassword, setChangePassword] = useState(false);
   const [showAddPassword, setShowAddPassword] = useState(false);
   const [showEditPassword, setShowEditPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [userFilters, setUserFilters] = useState({ searchTerm: '', profile: '', status: '' });
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
 
@@ -279,7 +280,7 @@ export default function UsuariosPage() {
     }
 
     try {
-      setLoading(true);
+      setSubmitting(true);
       // Buscar o perfil completo pelo ID
       const selectedProfile = profiles.find(p => p.profileId === parseInt(formData.perfilId));
       if (!selectedProfile) {
@@ -315,7 +316,7 @@ export default function UsuariosPage() {
       console.error("Erro ao criar usuário:", err);
       showNotification(err.message || "Erro ao criar usuário", "error");
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
@@ -329,7 +330,7 @@ export default function UsuariosPage() {
     }
 
     try {
-      setLoading(true);
+      setSubmitting(true);
       
       // Buscar o perfil completo pelo ID
       const selectedProfile = profiles.find(p => p.profileId === parseInt(editFormData.perfilId));
@@ -362,7 +363,7 @@ export default function UsuariosPage() {
       console.error("Erro ao atualizar usuário:", err);
       showNotification(err.message || "Erro ao atualizar usuário", "error");
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
@@ -603,9 +604,9 @@ export default function UsuariosPage() {
                 <button
                   type="submit"
                   className={styles.submitButton}
-                  disabled={loading}
+                  disabled={loading || submitting}
                 >
-                  {loading ? "Criando..." : "Criar Usuário"}
+                  {submitting ? "Criando..." : "Criar Usuário"}
                 </button>
               </div>
             </form>
@@ -730,9 +731,9 @@ export default function UsuariosPage() {
                 <button
                   type="submit"
                   className={styles.submitButton}
-                  disabled={loading}
+                  disabled={loading || submitting}
                 >
-                  {loading ? "Salvando..." : "Salvar Alterações"}
+                  {submitting ? "Salvando..." : "Salvar Alterações"}
                 </button>
               </div>
             </form>
