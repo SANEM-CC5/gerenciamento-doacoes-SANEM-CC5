@@ -5,6 +5,17 @@ import authService from "./authService"
 // Evento disparado após POST/PUT/PATCH/DELETE bem-sucedidos
 export const DATA_CHANGED_EVENT = "sanem:data-changed"
 
+// Rotas que recebem ItemFilterDTO no backend: GET /item e GET /report/inventory/*.
+const ITEM_FILTER_REPORT_TYPES = ["inventory"]
+
+// Nessas rotas o tamanho da peca (P, M, G, 38...) NAO pode viajar como "size":
+// esse nome e consumido pela paginacao do Spring. Toda chamada que filtra itens
+// passa por aqui para traduzir size -> itemSize (ver ItemFilterDTO no backend).
+export function toItemFilterParams(filters = {}) {
+    const { size, ...otherFilters } = filters
+    return size ? { ...otherFilters, itemSize: size } : otherFilters
+}
+
 const buildPageQuery = (filters, page, size, sort) => {
     const clean = Object.fromEntries(
         Object.entries(filters || {}).filter(([, value]) => value !== "" && value !== null && value !== undefined)
@@ -137,9 +148,7 @@ class ApiService {
     }
 
     async getItemsPage(filters = {}, page = 0, size = 10) {
-        const { size: itemSize, ...otherFilters } = filters
-        if (itemSize) otherFilters.itemSize = itemSize
-        return this.request(`/item?${buildPageQuery(otherFilters, page, size, "itemId,asc")}`)
+        return this.request(`/item?${buildPageQuery(toItemFilterParams(filters), page, size, "itemId,asc")}`)
     }
 
     async getItem(id) {
